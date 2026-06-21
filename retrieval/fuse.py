@@ -44,10 +44,29 @@ def fuse(
     A "non-empty" context field is one that is not None and (for the list
     field) not an empty list.
     """
-    # TODO: For each entry in vector_results, look up its context dict,
-    #       compute the fused score per the rule above, and assemble the
-    #       output dict.
-
-    # TODO: Sort the resulting list by fused score DESC and return it.
-
-    raise NotImplementedError("fuse not implemented")
+    fused_results = []
+    for vr in vector_results:
+        recipe_id = vr["recipe_id"]
+        ctx = contexts.get(recipe_id, {})
+        
+        cuisine = ctx.get("cuisine")
+        author = ctx.get("author")
+        ingredients = ctx.get("ingredients")
+        
+        score = vr["score"]
+        if cuisine is not None:
+            score += STRUCTURAL_BOOST_PER_FIELD
+        if author is not None:
+            score += STRUCTURAL_BOOST_PER_FIELD
+        if ingredients is not None and len(ingredients) > 0:
+            score += STRUCTURAL_BOOST_PER_FIELD
+            
+        fused_results.append({
+            "recipe_id": recipe_id,
+            "name": vr["name"],
+            "score": score,
+            "context": ctx
+        })
+        
+    fused_results.sort(key=lambda x: x["score"], reverse=True)
+    return fused_results
